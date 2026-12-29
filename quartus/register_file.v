@@ -10,8 +10,12 @@ input  [7:0] write_data,
 input write_enable,
 
 output [7:0] read_data1,
-output [7:0] read_data2
+output [7:0] read_data2,
 
+output [7:0] r0_out,
+output [7:0] r1_out,
+output [7:0] r2_out,
+output [7:0] r3_out
 );
 
 reg [7:0] registers [0:3];
@@ -36,6 +40,13 @@ always @(posedge clk) begin
 	
 	
 end
+
+// exposing the register values for the VGA monitor
+
+assign r0_out = registers[0];
+assign r1_out = registers[1];
+assign r2_out = registers[2];
+assign r3_out = registers[3];
 
 
 endmodule

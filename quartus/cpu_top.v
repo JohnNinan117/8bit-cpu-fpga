@@ -6,7 +6,7 @@ KEY1 - Execute one instruction in manual mode
 SW0  - Manual/automatic execution
 SW1  - Program selection
 
-Automatic mode executes one instruction every 0.3 seconds.
+Automatic mode executes one instruction every 1 second.
 */
 
 module cpu_top(
@@ -30,7 +30,7 @@ wire auto_mode;
 wire program_select;
 
 // Automatic execution signals
-reg [23:0] auto_counter;
+reg [25:0] auto_counter;
 reg auto_step;
 
 // Manual execution and button debouncing
@@ -47,11 +47,21 @@ wire zero_flag;
 wire halted;
 wire [15:0] last_instruction;
 
+// Internal register values for VGA
+
+wire [7:0] r0_out;
+wire [7:0] r1_out;
+wire [7:0] r2_out;
+wire [7:0] r3_out;
+
 // Map physical board inputs to CPU controls
 assign reset = ~KEY[0];
 assign auto_mode = SW[0];
 assign program_select = SW[1];
 
+
+wire snapshot_ready;
+reg active_program;
 // Synchronize KEY1 to the FPGA clock
 always @(posedge MAX10_CLK1_50) begin
     key1_meta <= KEY[1];
@@ -101,19 +111,19 @@ end
 
 /*
 Automatic execution counter.
-The 50 MHz clock produces 15,000,000 cycles in 0.3 seconds.
+The 50 MHz clock produces 50,000,000 cycles in 1 second.
 Generate one execution pulse after each interval.
 */
 
 always @(posedge MAX10_CLK1_50) begin
 
     if (reset || !auto_mode) begin
-        auto_counter <= 24'd0;
+        auto_counter <= 26'd0;
         auto_step <= 1'b0;
     end
 
-    else if (auto_counter == 24'd14999999) begin
-        auto_counter <= 24'd0;
+    else if (auto_counter == 26'd49999999) begin
+        auto_counter <= 26'd0;
         auto_step <= 1'b1;
     end
 
@@ -138,7 +148,12 @@ cpu_core cpu_inst (
     .output_value(output_value),
     .zero_flag(zero_flag),
     .halted(halted),
-    .last_instruction(last_instruction)
+    .last_instruction(last_instruction),
+    .r0_out(r0_out),
+    .r1_out(r1_out),
+    .r2_out(r2_out),
+    .r3_out(r3_out),
+	 .snapshot_ready(snapshot_ready)
 );
 
 // CPU status indicators
@@ -186,6 +201,14 @@ function [7:0] seven_segment;
 
 endfunction
 
+// Record which program was selected during reset
+always @(posedge MAX10_CLK1_50) begin
+	if(reset)
+	
+		active_program <= program_select;
+
+end
+
 // VGA signals
 wire pixel_clk;
 wire disp_ena;
@@ -217,36 +240,13 @@ assign VGA_B = disp_ena ? (pixel_on ? 4'hF : 4'h4) : 4'h0;
 // Text rendering signals
 wire [5:0] char_column;
 wire [3:0] char_row;
-reg [6:0] char_code;
+wire [6:0] char_code;
 wire pixel_on;
 
 // Convert screen coordinates into character coordinates
 assign char_column = column[9:4];
 assign char_row = row[8:5];
 
-// Test message at character row 2
-always @(*) begin
-
-    char_code = " ";
-
-    if (char_row == 4'd2) begin
-        case (char_column)
-            6'd2:  char_code = "H";
-            6'd3:  char_code = "e";
-            6'd4:  char_code = "l";
-            6'd5:  char_code = "l";
-            6'd6:  char_code = "o";
-            6'd7:  char_code = " ";
-            6'd8:  char_code = "W";
-            6'd9:  char_code = "o";
-            6'd10: char_code = "r";
-            6'd11: char_code = "l";
-            6'd12: char_code = "d";
-            default: char_code = " ";
-        endcase
-    end
-
-end
 
 text_renderer text_inst (
     .column(column),
@@ -254,4 +254,115 @@ text_renderer text_inst (
     .char_code(char_code),
     .pixel_on(pixel_on)
 );
+
+
+// CPU state transfer between the CPU and VGA clock domains
+reg [64:0] cpu_snapshot;
+reg [64:0] display_state;
+
+reg snapshot_request;
+reg request_meta;
+reg request_sync;
+
+reg snapshot_ack;
+reg ack_meta;
+reg ack_sync;
+
+/*
+CPU clock domain.
+Synchronize the request and capture the processor state
+when it is between instructions or halted.
+*/
+
+always @(posedge MAX10_CLK1_50) begin
+
+    if (reset) begin
+        request_meta <= 1'b0;
+        request_sync <= 1'b0;
+        snapshot_ack <= 1'b0;
+        cpu_snapshot <= 65'd0;
+    end
+
+    else begin
+        request_meta <= snapshot_request;
+        request_sync <= request_meta;
+
+        if (request_sync != snapshot_ack && snapshot_ready) begin
+
+            cpu_snapshot <= {
+                pc_out,
+                last_instruction,
+                r0_out,
+                r1_out,
+                r2_out,
+                r3_out,
+                output_value,
+                zero_flag,
+                halted,
+                auto_mode,
+                active_program
+            };
+
+            snapshot_ack <= request_sync;
+
+        end
+    end
+end
+
+/*
+VGA clock domain.
+Update the displayed CPU state at the end of a frame.
+Request a new snapshot for the following frame.
+*/
+
+always @(posedge pixel_clk) begin
+
+    if (reset) begin
+        ack_meta <= 1'b0;
+        ack_sync <= 1'b0;
+        snapshot_request <= 1'b0;
+        display_state <= 65'd0;
+    end
+
+    else begin
+        ack_meta <= snapshot_ack;
+        ack_sync <= ack_meta;
+
+        if (disp_ena &&
+            column == 32'd639 &&
+            row == 32'd479) begin
+
+            if (ack_sync == snapshot_request) begin
+                display_state <= cpu_snapshot;
+                snapshot_request <= ~snapshot_request;
+            end
+
+        end
+    end
+end
+
+// CPU dashboard using the synchronized processor state
+cpu_display display_inst (
+    .char_column(char_column),
+    .char_row(char_row),
+
+    .pc_out(display_state[64:60]),
+    .last_instruction(display_state[59:44]),
+
+    .r0_out(display_state[43:36]),
+    .r1_out(display_state[35:28]),
+    .r2_out(display_state[27:20]),
+    .r3_out(display_state[19:12]),
+
+    .output_value(display_state[11:4]),
+
+    .zero_flag(display_state[3]),
+    .halted(display_state[2]),
+    .auto_mode(display_state[1]),
+    .program_select(display_state[0]),
+
+    .char_code(char_code)
+);
+
+
 endmodule

@@ -43,7 +43,13 @@ output reg [4:0] pc_out,
 output reg [7:0] output_value,
 output reg zero_flag,
 output halted,
-output reg [15:0] last_instruction
+output reg [15:0] last_instruction,
+output snapshot_ready,
+
+output [7:0] r0_out,
+output [7:0] r1_out, 
+output [7:0] r2_out,
+output [7:0] r3_out
 
 );
 
@@ -90,7 +96,11 @@ register_file reg_inst (
     .write_data(write_data),
     .write_enable(write_enable),
     .read_data1(read_data1),
-    .read_data2(read_data2)
+    .read_data2(read_data2),
+	 .r0_out(r0_out),
+	 .r1_out(r1_out),
+	 .r2_out(r2_out),
+	 .r3_out(r3_out)
 );
 
 // ALU connection
@@ -104,6 +114,10 @@ alu alu_inst (
 
 assign write_enable = (state == WRITEBACK && opcode >= 4'd1 && opcode <= 4'd5);
 assign halted = (state == HALT);
+
+// CPU state is stable between instructions or when halted
+
+assign snapshot_ready = (state == FETCH || state == HALT);
 
 // ALU operation selection
 always @(*) begin
