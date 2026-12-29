@@ -1,956 +1,956 @@
-# 
+﻿
 
-# \# Custom 8-bit CPU on FPGA
+# Custom 8-bit CPU on FPGA
 
-# 
 
-# A custom 8-bit, multi-cycle microprocessor designed in Verilog and implemented on the Terasic DE10-Lite FPGA.
 
-# 
+A custom 8-bit, multi-cycle microprocessor designed in Verilog and implemented on the Terasic DE10-Lite FPGA.
 
-# The processor implements a custom instruction set architecture (ISA), a register-based datapath, a finite state machine controller, and a real-time VGA dashboard for observing instruction execution and internal processor state.
 
-# 
 
-# \## Processor Specifications
+The processor implements a custom instruction set architecture (ISA), a register-based datapath, a finite state machine controller, and a real-time VGA dashboard for observing instruction execution and internal processor state.
 
-# 
 
-# | Specification | Description |
 
-# |---|---|
+## Processor Specifications
 
-# | Architecture | Custom multi-cycle CPU |
 
-# | Data width | 8 bits |
 
-# | Instruction width | 16 bits |
+| Specification | Description |
 
-# | General-purpose registers | 4 × 8-bit registers |
+|---|---|
 
-# | Program counter | 5 bits |
+| Architecture | Custom multi-cycle CPU |
 
-# | Instruction memory | 32 × 16-bit ROM |
+| Data width | 8 bits |
 
-# | Instruction set | 8 instructions |
+| Instruction width | 16 bits |
 
-# | System clock | 50 MHz |
+| General-purpose registers | 4 Ã— 8-bit registers |
 
-# | Execution modes | Manual and automatic |
+| Program counter | 5 bits |
 
-# | HDL | Verilog |
+| Instruction memory | 32 Ã— 16-bit ROM |
 
-# | FPGA | Intel MAX 10 (10M50DAF484C7G) |
+| Instruction set | 8 instructions |
 
-# | Development board | Terasic DE10-Lite |
+| System clock | 50 MHz |
 
-# | Development tools | Quartus Prime Lite, ModelSim/Questa |
+| Execution modes | Manual and automatic |
 
-# 
+| HDL | Verilog |
 
-# \## Hardware Architecture
+| FPGA | Intel MAX 10 (10M50DAF484C7G) |
 
-# 
+| Development board | Terasic DE10-Lite |
 
-# The processor is composed of interconnected hardware modules, separating the datapath, control logic, instruction memory and external interfaces.
+| Development tools | Quartus Prime Lite, ModelSim/Questa |
 
-# 
 
-# ```mermaid
 
-# flowchart TD
+## Hardware Architecture
 
-# &#x20;   PC\[Program Counter] --> ROM\[Instruction ROM]
 
-# &#x20;   ROM --> IR\[Instruction Register]
 
-# &#x20;   IR --> CU\[Decoder and Control Unit]
+The processor is composed of interconnected hardware modules, separating the datapath, control logic, instruction memory and external interfaces.
 
-# &#x20;   CU --> RF\[Register File]
 
-# &#x20;   RF --> ALU\[Arithmetic Logic Unit]
 
-# &#x20;   ALU --> WB\[Writeback Logic]
+```mermaid
 
-# &#x20;   IR --> WB
+flowchart TD
 
-# &#x20;   WB --> RF
+&#x20;   PC\[Program Counter] --> ROM\[Instruction ROM]
 
-# &#x20;   CU --> PC
+&#x20;   ROM --> IR\[Instruction Register]
 
-# &#x20;   CU --> WB
+&#x20;   IR --> CU\[Decoder and Control Unit]
 
-# &#x20;   CU --> OUT\[Output Register]
+&#x20;   CU --> RF\[Register File]
 
-# &#x20;   RF --> OUT
+&#x20;   RF --> ALU\[Arithmetic Logic Unit]
 
-# &#x20;   ALU --> CU
+&#x20;   ALU --> WB\[Writeback Logic]
 
-# ```
+&#x20;   IR --> WB
 
-# 
+&#x20;   WB --> RF
 
-# \### Arithmetic Logic Unit
+&#x20;   CU --> PC
 
-# 
+&#x20;   CU --> WB
 
-# The ALU is an 8-bit combinational circuit supporting four operations selected through a 2-bit control signal.
+&#x20;   CU --> OUT\[Output Register]
 
-# 
+&#x20;   RF --> OUT
 
-# | ALU Control | Operation |
+&#x20;   ALU --> CU
 
-# |---|---|
+```
 
-# | `00` | Addition |
 
-# | `01` | Subtraction |
 
-# | `10` | Bitwise AND |
+### Arithmetic Logic Unit
 
-# | `11` | Bitwise OR |
 
-# 
 
-# The ALU also generates a zero flag whenever its result is zero.
+The ALU is an 8-bit combinational circuit supporting four operations selected through a 2-bit control signal.
 
-# 
 
-# Arithmetic results are represented using 8-bit values, with overflow and underflow wrapping modulo 256.
 
-# 
+| ALU Control | Operation |
 
-# \### Register File
+|---|---|
 
-# 
+| `00` | Addition |
 
-# The register file consists of four 8-bit general-purpose registers (R0–R3), providing 32 bits of register storage.
+| `01` | Subtraction |
 
-# 
+| `10` | Bitwise AND |
 
-# Features include:
+| `11` | Bitwise OR |
 
-# 
 
-# \- Two independent combinational read ports.
 
-# \- One synchronous write port.
+The ALU also generates a zero flag whenever its result is zero.
 
-# \- 2-bit register addressing.
 
-# \- Write-enable control.
 
-# \- Synchronous reset.
+Arithmetic results are represented using 8-bit values, with overflow and underflow wrapping modulo 256.
 
-# \- Register visibility for hardware debugging.
 
-# 
 
-# \### Instruction Memory
+### Register File
 
-# 
 
-# A 32-word, 16-bit instruction ROM stores preloaded machine-code programs. Instructions are retrieved using the 5-bit program counter.
 
-# 
+The register file consists of four 8-bit general-purpose registers (R0â€“R3), providing 32 bits of register storage.
 
-# Two demonstration programs are included:
 
-# 
 
-# 1\. Arithmetic and logical operations.
+Features include:
 
-# 2\. A countdown loop using conditional branching.
 
-# 
 
-# The arithmetic program begins at address 0, while the countdown program begins at address 16.
+\- Two independent combinational read ports.
 
-# 
+\- One synchronous write port.
 
-# \### Program Counter
+\- 2-bit register addressing.
 
-# 
+\- Write-enable control.
 
-# The 5-bit program counter determines the address of the next instruction to be fetched from instruction memory.
+\- Synchronous reset.
 
-# 
+\- Register visibility for hardware debugging.
 
-# During normal sequential execution, the program counter increments after each completed instruction.
 
-# 
 
-# Conditional branch instructions can replace the program counter with a specified destination address. A HALT instruction stops execution and preserves the current program counter.
+### Instruction Memory
 
-# 
 
-# \### Control Unit
 
-# 
+A 32-word, 16-bit instruction ROM stores preloaded machine-code programs. Instructions are retrieved using the 5-bit program counter.
 
-# Instruction execution is controlled by a finite state machine.
 
-# 
 
-# ```mermaid
+Two demonstration programs are included:
 
-# stateDiagram-v2
 
-# &#x20;   \[\*] --> FETCH
 
-# &#x20;   FETCH --> FETCH: Wait for execution request
+1\. Arithmetic and logical operations.
 
-# &#x20;   FETCH --> DECODE: Execution request
+2\. A countdown loop using conditional branching.
 
-# &#x20;   DECODE --> EXECUTE
 
-# &#x20;   EXECUTE --> WRITEBACK
 
-# &#x20;   WRITEBACK --> FETCH: Continue
+The arithmetic program begins at address 0, while the countdown program begins at address 16.
 
-# &#x20;   WRITEBACK --> HALT: HALT instruction
 
-# &#x20;   HALT --> HALT
 
-# &#x20;   HALT --> FETCH: Reset
+### Program Counter
 
-# ```
 
-# 
 
-# Each instruction progresses through four execution stages:
+The 5-bit program counter determines the address of the next instruction to be fetched from instruction memory.
 
-# 
 
-# 1\. \*\*Fetch:\*\* Retrieve and store the instruction from ROM.
 
-# 2\. \*\*Decode:\*\* Extract the opcode, register addresses and immediate value.
+During normal sequential execution, the program counter increments after each completed instruction.
 
-# 3\. \*\*Execute:\*\* Perform the requested operation and prepare the result.
 
-# 4\. \*\*Writeback:\*\* Commit results, update the program counter and complete the instruction.
 
-# 
+Conditional branch instructions can replace the program counter with a specified destination address. A HALT instruction stops execution and preserves the current program counter.
 
-# The HALT state prevents further instruction execution until the processor is reset.
 
-# 
 
-# \## Instruction Set Architecture
+### Control Unit
 
-# 
 
-# The processor implements a custom instruction set architecture consisting of eight instructions.
 
-# 
+Instruction execution is controlled by a finite state machine.
 
-# Each instruction occupies 16 bits.
 
-# 
 
-# ```text
+```mermaid
 
-# &#x20;15          12 11    10 9      8 7                     0
+stateDiagram-v2
 
-# +--------------+--------+--------+-----------------------+
+&#x20;   \[\*] --> FETCH
 
-# |    Opcode    |   Rd   |   Rs   |       Immediate       |
+&#x20;   FETCH --> FETCH: Wait for execution request
 
-# +--------------+--------+--------+-----------------------+
+&#x20;   FETCH --> DECODE: Execution request
 
-# &#x20;     4 bits     2 bits   2 bits          8 bits
+&#x20;   DECODE --> EXECUTE
 
-# ```
+&#x20;   EXECUTE --> WRITEBACK
 
-# 
+&#x20;   WRITEBACK --> FETCH: Continue
 
-# \- \*\*Opcode:\*\* Identifies the instruction.
+&#x20;   WRITEBACK --> HALT: HALT instruction
 
-# \- \*\*Rd:\*\* Destination or operand register.
+&#x20;   HALT --> HALT
 
-# \- \*\*Rs:\*\* Source register.
+&#x20;   HALT --> FETCH: Reset
 
-# \- \*\*Immediate:\*\* Constant value or branch destination.
+```
 
-# 
 
-# \### Supported Instructions
 
-# 
+Each instruction progresses through four execution stages:
 
-# | Opcode | Mnemonic | Operation |
 
-# |---|---|---|
 
-# | `0001` | LDI Rd, imm | Load immediate into Rd |
+1\. \*\*Fetch:\*\* Retrieve and store the instruction from ROM.
 
-# | `0010` | ADD Rd, Rs | Rd = Rd + Rs |
+2\. \*\*Decode:\*\* Extract the opcode, register addresses and immediate value.
 
-# | `0011` | SUB Rd, Rs | Rd = Rd - Rs |
+3\. \*\*Execute:\*\* Perform the requested operation and prepare the result.
 
-# | `0100` | AND Rd, Rs | Rd = Rd \& Rs |
+4\. \*\*Writeback:\*\* Commit results, update the program counter and complete the instruction.
 
-# | `0101` | OR Rd, Rs | Rd = Rd \\| Rs |
 
-# | `0110` | JNZ Rd, addr | Branch if Rd is nonzero |
 
-# | `0111` | OUT Rd | Copy Rd to the output register |
+The HALT state prevents further instruction execution until the processor is reset.
 
-# | `1000` | HALT | Stop instruction execution |
 
-# 
 
-# Conditional branching directly evaluates the selected register rather than relying on the stored ALU zero flag.
+## Instruction Set Architecture
 
-# 
 
-# The complete instruction set documentation is available in \[docs/isa.md](docs/isa.md).
 
-# 
+The processor implements a custom instruction set architecture consisting of eight instructions.
 
-# \## Example Programs
 
-# 
 
-# \### Program 1 — Arithmetic and Logic
+Each instruction occupies 16 bits.
 
-# 
 
-# Demonstrates immediate loading, arithmetic, bitwise operations and output generation.
 
-# 
+```text
 
-# ```asm
+&#x20;15          12 11    10 9      8 7                     0
 
-# 00: LDI R0, 5
++--------------+--------+--------+-----------------------+
 
-# 01: LDI R1, 3
+|    Opcode    |   Rd   |   Rs   |       Immediate       |
 
-# 02: ADD R0, R1
++--------------+--------+--------+-----------------------+
 
-# 03: OUT R0
+&#x20;     4 bits     2 bits   2 bits          8 bits
 
-# 04: AND R0, R1
+```
 
-# 05: OUT R0
 
-# 06: OR R0, R1
 
-# 07: OUT R0
+\- \*\*Opcode:\*\* Identifies the instruction.
 
-# 08: HALT
+\- \*\*Rd:\*\* Destination or operand register.
 
-# ```
+\- \*\*Rs:\*\* Source register.
 
-# 
+\- \*\*Immediate:\*\* Constant value or branch destination.
 
-# Expected hexadecimal output:
 
-# 
 
-# ```text
+### Supported Instructions
 
-# 08 00 03
 
-# ```
 
-# 
+| Opcode | Mnemonic | Operation |
 
-# \### Program 2 — Countdown
+|---|---|---|
 
-# 
+| `0001` | LDI Rd, imm | Load immediate into Rd |
 
-# Demonstrates subtraction, conditional branching and repeated instruction execution.
+| `0010` | ADD Rd, Rs | Rd = Rd + Rs |
 
-# 
+| `0011` | SUB Rd, Rs | Rd = Rd - Rs |
 
-# ```asm
+| `0100` | AND Rd, Rs | Rd = Rd \& Rs |
 
-# 16: LDI R0, 9
+| `0101` | OR Rd, Rs | Rd = Rd \\| Rs |
 
-# 17: LDI R1, 1
+| `0110` | JNZ Rd, addr | Branch if Rd is nonzero |
 
-# 18: OUT R0
+| `0111` | OUT Rd | Copy Rd to the output register |
 
-# 19: SUB R0, R1
+| `1000` | HALT | Stop instruction execution |
 
-# 20: JNZ R0, 18
 
-# 21: OUT R0
 
-# 22: HALT
+Conditional branching directly evaluates the selected register rather than relying on the stored ALU zero flag.
 
-# ```
 
-# 
 
-# Expected hexadecimal output:
+The complete instruction set documentation is available in \[docs/isa.md](docs/isa.md).
 
-# 
 
-# ```text
 
-# 09 08 07 06 05 04 03 02 01 00
+## Example Programs
 
-# ```
 
-# 
 
-# The JNZ instruction repeatedly redirects the program counter to address 18 until R0 reaches zero.
+### Program 1 â€” Arithmetic and Logic
 
-# 
 
-# \## FPGA Interface
 
-# 
+Demonstrates immediate loading, arithmetic, bitwise operations and output generation.
 
-# The DE10-Lite's onboard peripherals provide direct control and observation of the processor.
 
-# 
 
-# | Peripheral | Function |
+```asm
 
-# |---|---|
+00: LDI R0, 5
 
-# | KEY0 | Reset processor |
+01: LDI R1, 3
 
-# | KEY1 | Execute one instruction in manual mode |
+02: ADD R0, R1
 
-# | SW0 | Select manual or automatic execution |
+03: OUT R0
 
-# | SW1 | Select program before reset |
+04: AND R0, R1
 
-# | HEX0–HEX1 | Display hexadecimal output |
+05: OUT R0
 
-# | LEDR4–LEDR0 | Program counter |
+06: OR R0, R1
 
-# | LEDR5 | Zero flag |
+07: OUT R0
 
-# | LEDR6 | Halt flag |
+08: HALT
 
-# | LEDR7 | Execution mode |
+```
 
-# | LEDR8 | Program selection |
 
-# 
 
-# \### Manual Execution
+Expected hexadecimal output:
 
-# 
 
-# Each press of KEY1 initiates one complete instruction, allowing individual instructions to be examined as they execute.
 
-# 
+```text
 
-# Push-button synchronization, debouncing and edge detection are implemented to prevent unintended repeated instruction execution.
+08 00 03
 
-# 
+```
 
-# \### Automatic Execution
 
-# 
 
-# Automatic execution uses a clock-cycle counter to periodically generate instruction execution pulses.
+### Program 2 â€” Countdown
 
-# 
 
-# The processor continues to operate using the 50 MHz system clock, while execution requests are generated at a slower rate for human observation.
 
-# 
+Demonstrates subtraction, conditional branching and repeated instruction execution.
 
-# This avoids the need to generate a separate slow CPU clock.
 
-# 
 
-# \## VGA Debug Dashboard
+```asm
 
-# 
+16: LDI R0, 9
 
-# The FPGA generates a 640 × 480 VGA interface that displays the processor's internal state in real time.
+17: LDI R1, 1
 
-# 
+18: OUT R0
 
-# The dashboard includes:
+19: SUB R0, R1
 
-# 
+20: JNZ R0, 18
 
-# \- Active program.
+21: OUT R0
 
-# \- Execution mode.
+22: HALT
 
-# \- Program counter.
+```
 
-# \- Last completed instruction and operands.
 
-# \- Contents of all four general-purpose registers.
 
-# \- Output register.
+Expected hexadecimal output:
 
-# \- Zero and halt flags.
 
-# \- Processor execution status.
 
-# 
+```text
 
-# Characters are rendered using an 8 × 16 bitmap font, scaled to 16 × 32 pixels, with white text on a dark teal background.
+09 08 07 06 05 04 03 02 01 00
 
-# 
+```
 
-# \### VGA Architecture
 
-# 
 
-# ```mermaid
+The JNZ instruction repeatedly redirects the program counter to address 18 until R0 reaches zero.
 
-# flowchart TD
 
-# &#x20;   CPU\[8-bit CPU] --> SNAP\[CPU State Snapshot]
 
-# &#x20;   SNAP --> DISP\[CPU Display]
+## FPGA Interface
 
-# &#x20;   CLK\[50 MHz System Clock] --> PLL\[PLL]
 
-# &#x20;   PLL --> VGA\[VGA Controller]
 
-# &#x20;   VGA --> DISP
+The DE10-Lite's onboard peripherals provide direct control and observation of the processor.
 
-# &#x20;   DISP --> TEXT\[Text Renderer]
 
-# &#x20;   VGA --> TEXT
 
-# &#x20;   FONT\[Bitmap Font ROM] --> TEXT
+| Peripheral | Function |
 
-# &#x20;   TEXT --> RGB\[RGB Output]
+|---|---|
 
-# &#x20;   VGA --> SYNC\[Horizontal and Vertical Sync]
+| KEY0 | Reset processor |
 
-# &#x20;   RGB --> MON\[Monitor]
+| KEY1 | Execute one instruction in manual mode |
 
-# &#x20;   SYNC --> MON
+| SW0 | Select manual or automatic execution |
 
-# ```
+| SW1 | Select program before reset |
 
-# 
+| HEX0â€“HEX1 | Display hexadecimal output |
 
-# The VGA subsystem is divided into four main components:
+| LEDR4â€“LEDR0 | Program counter |
 
-# 
+| LEDR5 | Zero flag |
 
-# \- \*\*VGA controller:\*\* Generates synchronization signals and pixel coordinates.
+| LEDR6 | Halt flag |
 
-# \- \*\*CPU display:\*\* Converts processor state into ASCII dashboard content.
+| LEDR7 | Execution mode |
 
-# \- \*\*Font ROM:\*\* Stores bitmap representations of ASCII characters.
+| LEDR8 | Program selection |
 
-# \- \*\*Text renderer:\*\* Determines whether an individual pixel belongs to a character.
 
-# 
 
-# \### Clock-Domain Crossing
+### Manual Execution
 
-# 
 
-# The CPU operates in the 50 MHz system clock domain, while VGA rendering operates in a separate pixel clock domain generated using a PLL.
 
-# 
+Each press of KEY1 initiates one complete instruction, allowing individual instructions to be examined as they execute.
 
-# A request-and-acknowledgement mechanism transfers consistent processor-state snapshots between the two clock domains.
 
-# 
 
-# Snapshots are captured when the processor is between instructions or halted. The displayed state is updated at frame boundaries to maintain a stable visualization.
+Push-button synchronization, debouncing and edge detection are implemented to prevent unintended repeated instruction execution.
 
-# 
 
-# \## Repository Structure
 
-# 
+### Automatic Execution
 
-# ```text
 
-# 8bit-cpu-fpga/
 
-# ├── README.md
+Automatic execution uses a clock-cycle counter to periodically generate instruction execution pulses.
 
-# ├── .gitignore
 
-# ├── docs/
 
-# │   └── isa.md
+The processor continues to operate using the 50 MHz system clock, while execution requests are generated at a slower rate for human observation.
 
-# └── quartus/
 
-# &#x20;   ├── 8bit\_cpu.qpf
 
-# &#x20;   ├── top.qsf
+This avoids the need to generate a separate slow CPU clock.
 
-# &#x20;   ├── alu.v
 
-# &#x20;   ├── alu\_tb.v
 
-# &#x20;   ├── register\_file.v
+## VGA Debug Dashboard
 
-# &#x20;   ├── register\_file\_tb.v
 
-# &#x20;   ├── instruction\_rom.v
 
-# &#x20;   ├── cpu\_core.v
+The FPGA generates a 640 Ã— 480 VGA interface that displays the processor's internal state in real time.
 
-# &#x20;   ├── cpu\_core\_tb.v
 
-# &#x20;   ├── cpu\_top.v
 
-# &#x20;   ├── cpu\_display.v
+The dashboard includes:
 
-# &#x20;   ├── text\_renderer.v
 
-# &#x20;   ├── font\_rom.v
 
-# &#x20;   ├── vga\_controller.v
+\- Active program.
 
-# &#x20;   └── pll.v
+\- Execution mode.
 
-# ```
+\- Program counter.
 
-# 
+\- Last completed instruction and operands.
 
-# \### Hardware Modules
+\- Contents of all four general-purpose registers.
 
-# 
+\- Output register.
 
-# | File | Responsibility |
+\- Zero and halt flags.
 
-# |---|---|
+\- Processor execution status.
 
-# | `alu.v` | Arithmetic and logical operations |
 
-# | `register\_file.v` | General-purpose register storage |
 
-# | `instruction\_rom.v` | Program storage |
+Characters are rendered using an 8 Ã— 16 bitmap font, scaled to 16 Ã— 32 pixels, with white text on a dark teal background.
 
-# | `cpu\_core.v` | Processor datapath and control FSM |
 
-# | `cpu\_top.v` | FPGA integration, input controls and clock-domain crossing |
 
-# | `cpu\_display.v` | Dynamic dashboard content generation |
+### VGA Architecture
 
-# | `text\_renderer.v` | Character-to-pixel rendering |
 
-# | `font\_rom.v` | ASCII bitmap font storage |
 
-# | `vga\_controller.v` | VGA timing and synchronization |
+```mermaid
 
-# | `pll.v` | VGA pixel clock generation |
+flowchart TD
 
-# 
+&#x20;   CPU\[8-bit CPU] --> SNAP\[CPU State Snapshot]
 
-# \### Project and Configuration Files
+&#x20;   SNAP --> DISP\[CPU Display]
 
-# 
+&#x20;   CLK\[50 MHz System Clock] --> PLL\[PLL]
 
-# | File | Responsibility |
+&#x20;   PLL --> VGA\[VGA Controller]
 
-# |---|---|
+&#x20;   VGA --> DISP
 
-# | `8bit\_cpu.qpf` | Quartus project configuration |
+&#x20;   DISP --> TEXT\[Text Renderer]
 
-# | `top.qsf` | FPGA device and pin assignments |
+&#x20;   VGA --> TEXT
 
-# | `docs/isa.md` | Instruction set documentation |
+&#x20;   FONT\[Bitmap Font ROM] --> TEXT
 
-# 
+&#x20;   TEXT --> RGB\[RGB Output]
 
-# \## Verification
+&#x20;   VGA --> SYNC\[Horizontal and Vertical Sync]
 
-# 
+&#x20;   RGB --> MON\[Monitor]
 
-# The processor was verified through behavioral simulation and physical FPGA testing.
+&#x20;   SYNC --> MON
 
-# 
+```
 
-# Individual hardware modules were tested before integration into the complete processor.
 
-# 
 
-# \### ALU Verification
+The VGA subsystem is divided into four main components:
 
-# 
 
-# | Operation | Inputs | Expected Result | Zero Flag |
 
-# |---|---|---|---|
+\- \*\*VGA controller:\*\* Generates synchronization signals and pixel coordinates.
 
-# | ADD | 05 + 03 | 08 | 0 |
+\- \*\*CPU display:\*\* Converts processor state into ASCII dashboard content.
 
-# | ADD overflow | FF + 01 | 00 | 1 |
+\- \*\*Font ROM:\*\* Stores bitmap representations of ASCII characters.
 
-# | SUB | 09 - 01 | 08 | 0 |
+\- \*\*Text renderer:\*\* Determines whether an individual pixel belongs to a character.
 
-# | SUB underflow | 00 - 01 | FF | 0 |
 
-# | AND | AA \& 55 | 00 | 1 |
 
-# | OR | AA OR 55 | FF | 0 |
+### Clock-Domain Crossing
 
-# 
 
-# All six ALU test cases passed in behavioral simulation.
 
-# 
+The CPU operates in the 50 MHz system clock domain, while VGA rendering operates in a separate pixel clock domain generated using a PLL.
 
-# \### Register File Verification
 
-# 
 
-# The register file testbench verifies:
+A request-and-acknowledgement mechanism transfers consistent processor-state snapshots between the two clock domains.
 
-# 
 
-# \- Register write and read operations.
 
-# \- Independent read ports.
+Snapshots are captured when the processor is between instructions or halted. The displayed state is updated at frame boundaries to maintain a stable visualization.
 
-# \- Write-enable behavior.
 
-# \- Reset behavior.
 
-# 
+## Repository Structure
 
-# \### CPU Integration Verification
 
-# 
 
-# The complete CPU was simulated using both demonstration programs.
+```text
 
-# 
+8bit-cpu-fpga/
 
-# Verified functionality includes:
+â”œâ”€â”€ README.md
 
-# 
+â”œâ”€â”€ .gitignore
 
-# \- Instruction decoding and execution.
+â”œâ”€â”€ docs/
 
-# \- Arithmetic and logical operations.
+â”‚   â””â”€â”€ isa.md
 
-# \- Conditional branching.
+â””â”€â”€ quartus/
 
-# \- Countdown loop execution.
+&#x20;   â”œâ”€â”€ 8bit\_cpu.qpf
 
-# \- Output register updates.
+&#x20;   â”œâ”€â”€ top.qsf
 
-# \- Halt behavior.
+&#x20;   â”œâ”€â”€ alu.v
 
-# 
+&#x20;   â”œâ”€â”€ alu\_tb.v
 
-# Both demonstration programs passed the CPU integration testbench.
+&#x20;   â”œâ”€â”€ register\_file.v
 
-# 
+&#x20;   â”œâ”€â”€ register\_file\_tb.v
 
-# \### Hardware Validation
+&#x20;   â”œâ”€â”€ instruction\_rom.v
 
-# 
+&#x20;   â”œâ”€â”€ cpu\_core.v
 
-# Following behavioral verification, the design was synthesized, compiled and programmed onto the physical DE10-Lite FPGA.
+&#x20;   â”œâ”€â”€ cpu\_core\_tb.v
 
-# 
+&#x20;   â”œâ”€â”€ cpu\_top.v
 
-# Hardware testing demonstrated:
+&#x20;   â”œâ”€â”€ cpu\_display.v
 
-# 
+&#x20;   â”œâ”€â”€ text\_renderer.v
 
-# \- Manual instruction execution.
+&#x20;   â”œâ”€â”€ font\_rom.v
 
-# \- Automatic instruction execution.
+&#x20;   â”œâ”€â”€ vga\_controller.v
 
-# \- Program selection.
+&#x20;   â””â”€â”€ pll.v
 
-# \- Processor reset.
+```
 
-# \- Arithmetic and countdown programs.
 
-# \- Seven-segment output.
 
-# \- LED status indicators.
+### Hardware Modules
 
-# \- Live VGA register and instruction visualization.
 
-# 
 
-# \## Running the Project
+| File | Responsibility |
 
-# 
+|---|---|
 
-# \### FPGA Implementation
+| `alu.v` | Arithmetic and logical operations |
 
-# 
+| `register\_file.v` | General-purpose register storage |
 
-# Clone the repository:
+| `instruction\_rom.v` | Program storage |
 
-# 
+| `cpu\_core.v` | Processor datapath and control FSM |
 
-# ```bash
+| `cpu\_top.v` | FPGA integration, input controls and clock-domain crossing |
 
-# git clone https://github.com/johnninan117/8bit-cpu-fpga.git
+| `cpu\_display.v` | Dynamic dashboard content generation |
 
-# cd 8bit-cpu-fpga
+| `text\_renderer.v` | Character-to-pixel rendering |
 
-# ```
+| `font\_rom.v` | ASCII bitmap font storage |
 
-# 
+| `vga\_controller.v` | VGA timing and synchronization |
 
-# 1\. Open `quartus/8bit\_cpu.qpf` in Quartus Prime.
+| `pll.v` | VGA pixel clock generation |
 
-# 2\. Verify that the selected device is `10M50DAF484C7G`.
 
-# 3\. Compile the project.
 
-# 4\. Connect a DE10-Lite board using USB-Blaster.
+### Project and Configuration Files
 
-# 5\. Program the FPGA using the generated `.sof` programming file.
 
-# 6\. Select a program using SW1 and reset the CPU using KEY0.
 
-# 7\. Execute instructions using KEY1 or enable automatic execution using SW0.
+| File | Responsibility |
 
-# 
+|---|---|
 
-# An external VGA monitor can optionally be connected to view the processor dashboard.
+| `8bit\_cpu.qpf` | Quartus project configuration |
 
-# 
+| `top.qsf` | FPGA device and pin assignments |
 
-# \### Simulation
+| `docs/isa.md` | Instruction set documentation |
 
-# 
 
-# The repository includes three behavioral testbenches:
 
-# 
+## Verification
 
-# \- `alu\_tb.v`
 
-# \- `register\_file\_tb.v`
 
-# \- `cpu\_core\_tb.v`
+The processor was verified through behavioral simulation and physical FPGA testing.
 
-# 
 
-# To simulate the complete CPU using ModelSim or Questa, navigate to the `quartus/` directory and execute:
 
-# 
+Individual hardware modules were tested before integration into the complete processor.
 
-# ```tcl
 
-# vlib work
 
-# vlog alu.v register\_file.v instruction\_rom.v cpu\_core.v cpu\_core\_tb.v
+### ALU Verification
 
-# vsim work.cpu\_core\_tb
 
-# add wave -r /\*
 
-# run -all
+| Operation | Inputs | Expected Result | Zero Flag |
 
-# ```
+|---|---|---|---|
 
-# 
+| ADD | 05 + 03 | 08 | 0 |
 
-# The testbench executes both demonstration programs and checks the expected processor behavior.
+| ADD overflow | FF + 01 | 00 | 1 |
 
-# 
+| SUB | 09 - 01 | 08 | 0 |
 
-# Individual ALU and register file testbenches can also be compiled and executed independently.
+| SUB underflow | 00 - 01 | FF | 0 |
 
-# 
+| AND | AA \& 55 | 00 | 1 |
 
-# \## External Resources
+| OR | AA OR 55 | FF | 0 |
 
-# 
 
-# \- \*\*VGA controller:\*\* Existing VGA timing controller compiled by M. Hildebrand.
 
-# \- \*\*Bitmap font:\*\* \[Spleen 8×16](https://github.com/fcambus/spleen), by Frederic Cambus, distributed under the BSD-2-Clause license.
+All six ALU test cases passed in behavioral simulation.
 
-# \- \*\*PLL:\*\* Generated using Quartus IP tools.
 
-# 
 
-# The custom instruction set, processor architecture, datapath, control logic and VGA dashboard integration were developed for this project.
+### Register File Verification
 
-# 
 
-# \## Current Limitations
 
-# 
+The register file testbench verifies:
 
-# \- Programs are stored in read-only instruction memory.
 
-# \- Instructions cannot be loaded dynamically without recompilation.
 
-# \- Instruction memory is limited to 32 words.
+\- Register write and read operations.
 
-# \- No dedicated data memory.
+\- Independent read ports.
 
-# \- No load/store instructions.
+\- Write-enable behavior.
 
-# \- No interrupt handling or stack support.
+\- Reset behavior.
 
-# \- No pipelining.
 
-# 
 
-# These limitations reflect the initial scope of the processor and provide opportunities for architectural extensions.
+### CPU Integration Verification
 
-# 
 
-# \## Future Development
 
-# 
+The complete CPU was simulated using both demonstration programs.
 
-# \### Processor Extensions
 
-# 
 
-# \- \[ ] Writable instruction memory
+Verified functionality includes:
 
-# \- \[ ] External program loading through UART
 
-# \- \[ ] Python-based assembler
 
-# \- \[ ] Expanded instruction set
+\- Instruction decoding and execution.
 
-# \- \[ ] Load/store instructions and data memory
+\- Arithmetic and logical operations.
 
-# \- \[ ] Automated regression testing
+\- Conditional branching.
 
-# 
+\- Countdown loop execution.
 
-# \### ASIC Development
+\- Output register updates.
 
-# 
+\- Halt behavior.
 
-# \- \[ ] Separate CPU RTL from FPGA-specific peripheral logic
 
-# \- \[ ] Develop a technology-independent processor interface
 
-# \- \[ ] Perform ASIC synthesis
+Both demonstration programs passed the CPU integration testbench.
 
-# \- \[ ] Evaluate timing, area and power
 
-# \- \[ ] Physical design and layout verification
 
-# \- \[ ] Silicon tapeout and hardware validation
+### Hardware Validation
 
-# 
 
-# The long-term objective is to extend the FPGA-validated processor into a standalone, externally programmable integrated circuit.
 
-# 
+Following behavioral verification, the design was synthesized, compiled and programmed onto the physical DE10-Lite FPGA.
 
-# \## Author
 
-# 
 
-# John Ninan
+Hardware testing demonstrated:
+
+
+
+\- Manual instruction execution.
+
+\- Automatic instruction execution.
+
+\- Program selection.
+
+\- Processor reset.
+
+\- Arithmetic and countdown programs.
+
+\- Seven-segment output.
+
+\- LED status indicators.
+
+\- Live VGA register and instruction visualization.
+
+
+
+## Running the Project
+
+
+
+### FPGA Implementation
+
+
+
+Clone the repository:
+
+
+
+```bash
+
+git clone https://github.com/johnninan117/8bit-cpu-fpga.git
+
+cd 8bit-cpu-fpga
+
+```
+
+
+
+1\. Open `quartus/8bit\_cpu.qpf` in Quartus Prime.
+
+2\. Verify that the selected device is `10M50DAF484C7G`.
+
+3\. Compile the project.
+
+4\. Connect a DE10-Lite board using USB-Blaster.
+
+5\. Program the FPGA using the generated `.sof` programming file.
+
+6\. Select a program using SW1 and reset the CPU using KEY0.
+
+7\. Execute instructions using KEY1 or enable automatic execution using SW0.
+
+
+
+An external VGA monitor can optionally be connected to view the processor dashboard.
+
+
+
+### Simulation
+
+
+
+The repository includes three behavioral testbenches:
+
+
+
+\- `alu\_tb.v`
+
+\- `register\_file\_tb.v`
+
+\- `cpu\_core\_tb.v`
+
+
+
+To simulate the complete CPU using ModelSim or Questa, navigate to the `quartus/` directory and execute:
+
+
+
+```tcl
+
+vlib work
+
+vlog alu.v register\_file.v instruction\_rom.v cpu\_core.v cpu\_core\_tb.v
+
+vsim work.cpu\_core\_tb
+
+add wave -r /\*
+
+run -all
+
+```
+
+
+
+The testbench executes both demonstration programs and checks the expected processor behavior.
+
+
+
+Individual ALU and register file testbenches can also be compiled and executed independently.
+
+
+
+## External Resources
+
+
+
+\- \*\*VGA controller:\*\* Existing VGA timing controller compiled by M. Hildebrand.
+
+\- \*\*Bitmap font:\*\* \[Spleen 8Ã—16](https://github.com/fcambus/spleen), by Frederic Cambus, distributed under the BSD-2-Clause license.
+
+\- \*\*PLL:\*\* Generated using Quartus IP tools.
+
+
+
+The custom instruction set, processor architecture, datapath, control logic and VGA dashboard integration were developed for this project.
+
+
+
+## Current Limitations
+
+
+
+\- Programs are stored in read-only instruction memory.
+
+\- Instructions cannot be loaded dynamically without recompilation.
+
+\- Instruction memory is limited to 32 words.
+
+\- No dedicated data memory.
+
+\- No load/store instructions.
+
+\- No interrupt handling or stack support.
+
+\- No pipelining.
+
+
+
+These limitations reflect the initial scope of the processor and provide opportunities for architectural extensions.
+
+
+
+## Future Development
+
+
+
+### Processor Extensions
+
+
+
+\- \[ ] Writable instruction memory
+
+\- \[ ] External program loading through UART
+
+\- \[ ] Python-based assembler
+
+\- \[ ] Expanded instruction set
+
+\- \[ ] Load/store instructions and data memory
+
+\- \[ ] Automated regression testing
+
+
+
+### ASIC Development
+
+
+
+\- \[ ] Separate CPU RTL from FPGA-specific peripheral logic
+
+\- \[ ] Develop a technology-independent processor interface
+
+\- \[ ] Perform ASIC synthesis
+
+\- \[ ] Evaluate timing, area and power
+
+\- \[ ] Physical design and layout verification
+
+\- \[ ] Silicon tapeout and hardware validation
+
+
+
+The long-term objective is to extend the FPGA-validated processor into a standalone, externally programmable integrated circuit.
+
+
+
+## Author
+
+
+
+John Ninan
 
 
 
